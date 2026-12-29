@@ -1,64 +1,37 @@
-import mysql.connector
-import json
-from flask import make_response , jsonify
-import mysql.connector
-import json
-
-class cart_item_model:
-    def __init__(self):
-        try:
-            self.con=mysql.connector.connect(host='localhost',user='root',password='Purple@123',database='flask_ecommerce')
-            self.con.autocommit=True
-            self.cur=self.con.cursor(dictionary=True)     
-        except:
-            print("error") 
-
-        
-
-    # READ OPERATION 
-    def cart_getall_model(self):
-        self.cur.execute("select * from cart_item")
-        result=self.cur.fetchall()
-        if len(result)>0:
-         print(result)
-         return json.dumps(result)
-        else:
-           return "NO DATA FOUND"
+from db import get_cursor
 
 
-        #getting details of specific cartitem
+def get_all():
+    with get_cursor() as cursor:
+        cursor.execute("SELECT id, product_id, quantity FROM cart_item ORDER BY id")
+        return cursor.fetchall()
 
-    def cart_getone_model(self,id):
-       self.cur.execute(f"SELECT * FROM cart_item WHERE id={id}")
-       product = self.cur.fetchone() 
-       pass
-       if product:
-          print (product)
-          return json.dumps( product) 
-       else:
-          return "NOT DATA FOUND ENTER VALID ID "  #the given ID is not found
-       
-          
-         
-    #CREATE OPERATION
-    def add_cart_model(self,data):
-        self.cur.execute(f"INSERT INTO cart_item(id,product_id,quantity ) VALUES('{data['id']}','{data['product_id']}', '{data['quantity']}')")
-        return make_response({"message":"ADDED_TO_CART"},201)
-    
-    
-    #UPDATE OPERATION
-    def update_cart_model(self,data):
-        self.cur.execute(f"UPDATE cart_item SET product_id='{data['product_id']}', quantity='{data['quantity']}' WHERE id={data['id']}")
-        if self.cur.rowcount>0:
-            return make_response({"message":"UPDATED_CART_SUCCESSFULLY"},201)
-        else:
-            return make_response({"message":"NOTHING_TO_UPDATE"},204)
-        
-    #DELETE OPERATION    
-    def delete_cartitem_model(self,id):
-        self.cur.execute(f"DELETE FROM cart_item WHERE id={id}")
-        if self.cur.rowcount>0:
-            return make_response({"message":"DELETED_FROM_CART_SUCCESSFULLY"},202)
-        else:
-            return make_response({"message":"CANNOT_DELETE_CONTACT_DEVELOPER"},500)
-        
+
+def get_one(item_id):
+    with get_cursor() as cursor:
+        cursor.execute("SELECT id, product_id, quantity FROM cart_item WHERE id = %s", (item_id,))
+        return cursor.fetchone()
+
+
+def create(item):
+    with get_cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO cart_item (product_id, quantity) VALUES (%s, %s)",
+            (item["product_id"], item["quantity"]),
+        )
+        return cursor.lastrowid
+
+
+def update(item_id, item):
+    with get_cursor() as cursor:
+        cursor.execute(
+            "UPDATE cart_item SET product_id = %s, quantity = %s WHERE id = %s",
+            (item["product_id"], item["quantity"], item_id),
+        )
+        return cursor.rowcount > 0
+
+
+def delete(item_id):
+    with get_cursor() as cursor:
+        cursor.execute("DELETE FROM cart_item WHERE id = %s", (item_id,))
+        return cursor.rowcount > 0
